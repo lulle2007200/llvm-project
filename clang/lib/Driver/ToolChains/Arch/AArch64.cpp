@@ -271,17 +271,17 @@ void aarch64::getAArch64TargetFeatures(const Driver &D,
 
   aarch64::ReadTPMode TPMode = getReadTPMode(D, Args, Triple, ForAS);
 
-  if (TPMode == Soft)
+  if (TPMode == aarch64::ReadTPMode::Soft)
     Features.push_back("+read-tp-soft");
-  else if (TPMode == TPIDR_EL1)
+  else if (TPMode == aarch64::ReadTPMode::TPIDR_EL1)
     Features.push_back("+tpidr-el1");
-  else if (TPMode == TPIDR_EL2)
+  else if (TPMode == aarch64::ReadTPMode::TPIDR_EL2)
     Features.push_back("+tpidr-el2");
-  else if (TPMode == TPIDR_EL3)
+  else if (TPMode == aarch64::ReadTPMode::TPIDR_EL3)
     Features.push_back("+tpidr-el3");
-  else if (TPMode == TPIDRRO_EL0)
+  else if (TPMode == aarch64::ReadTPMode::TPIDRRO_EL0)
     Features.push_back("+tpidrro-el0");
-  else if (TPMode != TPIDR_EL0 && TPMode != Soft)
+  else if (TPMode != aarch64::ReadTPMode::TPIDR_EL0 && TPMode != aarch64::ReadTPMode::Soft)
     D.Diag(diag::err_drv_invalid_mtp) << A->getAsString(Args);
 
   // Enable/disable straight line speculation hardening.
