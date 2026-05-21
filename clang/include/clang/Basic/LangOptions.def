@@ -23,6 +23,7 @@
 // widgets" or "C's implicit blintz feature".
 //===----------------------------------------------------------------------===//
 
+#include "clang/Basic/LangOptions.h"
 #ifndef LANGOPT
 #  error Define the LANGOPT macro to handle language options
 #endif
@@ -506,6 +507,8 @@ LANGOPT(EnableLifetimeSafety, 1, 0, NotCompatible, "Experimental lifetime safety
 LANGOPT(EnableLifetimeSafetyInference, 1, 0, NotCompatible, "Experimental lifetime safety inference analysis for C++")
 
 LANGOPT(PreserveVec3Type, 1, 0, NotCompatible, "Preserve 3-component vector type")
+
+LANGOPT(PostfixOperatorTry, 1, 1, NotCompatible, "Postfix operator try?")
 
 #undef LANGOPT
 #undef ENUM_LANGOPT
