@@ -4060,6 +4060,7 @@ private:
   ///         postfix-expression '(' argument-expression-list[opt] ')'
   ///         postfix-expression '.' identifier
   ///         postfix-expression '->' identifier
+  ///         postfix-expression '.' 'try' '?' [extension]
   ///         postfix-expression '++'
   ///         postfix-expression '--'
   ///         '(' type-name ')' '{' initializer-list '}'

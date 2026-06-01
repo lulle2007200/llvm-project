@@ -1883,4 +1883,10 @@ def err_hlsl_number_literal_underflow : Error<
   "float literal has a magnitude that is too small to be represented as a float type">;
 def err_hlsl_rootsig_non_zero_flag : Error<"flag value is neither a literal 0 nor a named value">;
 
+// Postfix Operator Try Diagnostics
+def err_invalid_postfix_operator_try_exclaim_suggest_exclaimexclaim : Error<"invalid postfix operator '!'; did you mean '!!'?">;
+def err_invalid_postfix_operator_try_question_suggest_questionquestion : Error<"invalid postfix operator '?'; did you mean '??'?">;
+def err_invalid_postfix_operator_tryquestion_extra_space_suggest_tryquestion: Error<"extraneous space in 'try ?'; did you mean 'try?'?">;
+def err_invalid_postfix_operator_tryexclaim_extra_space_suggest_tryexclaim: Error<"extraneous space in 'try !'; did you mean 'try!'?">;
+
 } // end of Parser diagnostics

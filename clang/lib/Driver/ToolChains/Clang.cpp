@@ -7401,6 +7401,11 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
   Args.addOptOutFlag(CmdArgs, options::OPT_fassume_unique_vtables,
                      options::OPT_fno_assume_unique_vtables);
 
+  // Add postfix operator try options
+  Args.addOptInFlag(CmdArgs, options::OPT_fpostfix_operator_try,
+                    options::OPT_fno_postfix_operator_try);
+  Args.addLastArg(CmdArgs, options::OPT_postfix_operator_try_syntax);
+
   // -fsized-deallocation is on by default in C++14 onwards and otherwise off
   // by default.
   Args.addLastArg(CmdArgs, options::OPT_fsized_deallocation,

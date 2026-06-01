@@ -508,7 +508,9 @@ LANGOPT(EnableLifetimeSafetyInference, 1, 0, NotCompatible, "Experimental lifeti
 
 LANGOPT(PreserveVec3Type, 1, 0, NotCompatible, "Preserve 3-component vector type")
 
-LANGOPT(PostfixOperatorTry, 1, 1, NotCompatible, "Postfix operator try?")
+LANGOPT(PostfixOperatorTry, 1, 0, NotCompatible, "Postfix operator try?")
+ENUM_LANGOPT(PostfixOperatorTrySyntax, PostfixOperatorTrySyntaxKind, 1,
+             PostfixOperatorTrySyntaxKind::PunctKeyword, NotCompatible, "Postfix operator try syntax style")
 
 #undef LANGOPT
 #undef ENUM_LANGOPT

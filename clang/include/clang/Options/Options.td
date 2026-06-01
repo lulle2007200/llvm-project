@@ -3756,6 +3756,13 @@ defm postfix_operator_try : BoolFOption<"postfix-operator-try",
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable postfix operator try? as described by P2561R2">,
   NegFlag<SetFalse>>;
+def postfix_operator_try_syntax : Joined<["-"], "fpostfix-operator-try-syntax=">, Group<f_Group>,
+  Visibility<[ClangOption, CC1Option]>,
+  HelpText<"Select syntax for postfix operator try">,
+  Values<"punct-keyword,double-punct">,
+  NormalizedValuesScope<"LangOptions::PostfixOperatorTrySyntaxKind">,
+  NormalizedValues<["PunctKeyword", "DoublePunct"]>,
+  MarshallingInfoEnum<LangOpts<"PostfixOperatorTrySyntax">, "PunctKeyword">;
 
 defm sized_deallocation : BoolFOption<"sized-deallocation",
   LangOpts<"SizedDeallocation">, Default<cpp14.KeyPath>,

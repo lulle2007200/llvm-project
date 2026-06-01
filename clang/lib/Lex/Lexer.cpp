@@ -4052,6 +4052,17 @@ LexStart:
 
   // C99 6.4.6: Punctuators.
   case '?':
+    if (LangOpts.CPlusPlus &&
+        LangOpts.PostfixOperatorTry && 
+        LangOpts.getPostfixOperatorTrySyntax() 
+          == LangOptions::PostfixOperatorTrySyntaxKind::DoublePunct) {
+      Char = getCharAndSize(CurPtr, SizeTmp);
+      if (Char == '?') {
+        Kind = tok::questionquestion;
+        CurPtr = ConsumeChar(CurPtr, SizeTmp, Result);
+        break;
+      }
+    }
     Kind = tok::question;
     break;
   case '[':
@@ -4147,8 +4158,16 @@ LexStart:
     Kind = tok::tilde;
     break;
   case '!':
-    if (getCharAndSize(CurPtr, SizeTmp) == '=') {
+    Char = getCharAndSize(CurPtr, SizeTmp);
+    if (Char == '=') {
       Kind = tok::exclaimequal;
+      CurPtr = ConsumeChar(CurPtr, SizeTmp, Result);
+    } else if (Char == '!' &&
+               LangOpts.CPlusPlus &&
+               LangOpts.PostfixOperatorTry &&
+               LangOpts.getPostfixOperatorTrySyntax() 
+                 == LangOptions::PostfixOperatorTrySyntaxKind::DoublePunct) {
+      Kind = tok::exclaimexclaim;
       CurPtr = ConsumeChar(CurPtr, SizeTmp, Result);
     } else {
       Kind = tok::exclaim;

@@ -246,6 +246,9 @@ PUNCTUATOR(comma,               ",")
 PUNCTUATOR(hash,                "#")
 PUNCTUATOR(hashhash,            "##")
 PUNCTUATOR(hashat,              "#@")
+PUNCTUATOR(questionquestion,    "??")
+PUNCTUATOR(exclaimexclaim,      "!!")
+PUNCTUATOR(questionexclaim,     "?!")
 
 // C++ Support
 PUNCTUATOR(periodstar,          ".*")

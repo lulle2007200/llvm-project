@@ -431,6 +431,14 @@ public:
     Microsoft = 2,
   };
 
+  /// Controls the syntax style for postfix operator try
+  enum class PostfixOperatorTrySyntaxKind {
+    /// try?/try!
+    PunctKeyword = 0,
+    // ??/!!
+    DoublePunct = 1,
+  };
+
   // Define simple language options (with no accessors).
 #define LANGOPT(Name, Bits, Default, Compatibility, Description)               \
   unsigned Name : Bits;

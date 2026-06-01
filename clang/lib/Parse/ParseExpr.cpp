@@ -25,6 +25,7 @@
 #include "clang/AST/ExprCXX.h"
 #include "clang/AST/LocInfoType.h"
 #include "clang/Basic/PrettyStackTrace.h"
+#include "clang/Basic/TokenKinds.h"
 #include "clang/Lex/LiteralSupport.h"
 #include "clang/Parse/Parser.h"
 #include "clang/Parse/RAIIObjectsForParser.h"
@@ -230,6 +231,10 @@ Parser::ParseConstraintLogicalAndExpression(bool IsTrailingRequiresClause) {
         // Postfix operators other than '(' (which will be checked for in
         // CheckConstraintExpression).
         Tok.isOneOf(tok::period, tok::plusplus, tok::minusminus) ||
+        (Tok.isOneOf(tok::questionquestion, tok::exclaimexclaim) && 
+         getLangOpts().PostfixOperatorTry &&
+         getLangOpts().getPostfixOperatorTrySyntax() 
+            == LangOptions::PostfixOperatorTrySyntaxKind::DoublePunct) ||
         (Tok.is(tok::l_square) && !NextToken().is(tok::l_square))) {
       E = RecoverFromNonPrimary(E, /*Note=*/false);
       if (E.isInvalid())
@@ -1589,6 +1594,24 @@ Parser::ParseCastExpression(CastParseKind ParseKind, bool isAddressOfOperand,
       return Res;
 
     switch (Tok.getKind()) {
+    case tok::exclaim:
+    case tok::question:
+    case tok::questionquestion:
+    case tok::exclaimexclaim:
+      if (getLangOpts().PostfixOperatorTry &&
+          getLangOpts().getPostfixOperatorTrySyntax() 
+            == LangOptions::PostfixOperatorTrySyntaxKind::DoublePunct) {
+        // If the next token is one of ';', ')', '}', ',', the '?' can't be part
+        // of a ternary expression. Assume ? is a typo for ?? and continue.
+        if (Tok.is(tok::question) &&
+          !NextToken().isOneOf(tok::semi, tok::r_paren, tok::r_brace, tok::comma)) {
+          return Res;
+        }
+      } else {
+        return Res;
+      }
+
+      [[fallthrough]];
     case tok::l_square:
     case tok::l_paren:
     case tok::plusplus:
@@ -1914,6 +1937,54 @@ Parser::ParsePostfixExpressionSuffix(ExprResult LHS) {
       bool MayBePseudoDestructor = false;
       Expr* OrigLHS = !LHS.isInvalid() ? LHS.get() : nullptr;
 
+      if (getLangOpts().CPlusPlus &&
+          getLangOpts().PostfixOperatorTry &&
+          getLangOpts().getPostfixOperatorTrySyntax() 
+            == LangOptions::PostfixOperatorTrySyntaxKind::PunctKeyword &&
+          OpKind == tok::period &&
+          Tok.is(tok::kw_try)) {
+        SourceLocation TryLoc = ConsumeToken();
+        if (Tok.is(tok::question) || Tok.is(tok::exclaim)) {
+          bool HasLeadingSpace = Tok.hasLeadingSpace();
+          tok::TokenKind Kind = Tok.getKind();
+          SourceLocation PunctLoc = ConsumeToken();
+          // Ignore leading space, but issue diagnostic
+          if (HasLeadingSpace) {
+            if (Tok.is(tok::question)) {
+              Diag(TryLoc, diag::err_invalid_postfix_operator_tryquestion_extra_space_suggest_tryquestion)
+                << FixItHint::CreateReplacement(SourceRange(TryLoc, PunctLoc),
+                                                "try?");
+            } else {
+              Diag(TryLoc, diag::err_invalid_postfix_operator_tryexclaim_extra_space_suggest_tryexclaim)
+                << FixItHint::CreateReplacement(SourceRange(TryLoc, PunctLoc),
+                                                "try!");
+            }
+          }
+
+          if (!LHS.isInvalid()) {
+            Expr *Arg = LHS.get();
+            if (Kind == tok::question) {
+              LHS = Actions.ActOnPostfixUnaryOp(getCurScope(), PunctLoc, 
+                                                tok::questionquestion, Arg);
+            } else {
+              LHS = Actions.ActOnPostfixUnaryOp(getCurScope(), PunctLoc, 
+                                                tok::exclaimexclaim, Arg);
+            }
+            if(LHS.isInvalid()) {
+              // TODO: Placeholder expression
+              LHS = Actions.CreateRecoveryExpr(Arg->getBeginLoc(), PunctLoc, Arg);
+            }
+          }
+        } else {
+          Diag(TryLoc, diag::err_expected_either)
+            << "try?"
+            << "try!"
+            << TryLoc;
+          LHS = ExprError();
+          break;
+        }
+      }
+
       PreferredType.enterMemAccess(Actions, Tok.getLocation(), OrigLHS);
 
       if (getLangOpts().CPlusPlus && !LHS.isInvalid()) {
@@ -1949,6 +2020,7 @@ Parser::ParsePostfixExpressionSuffix(ExprResult LHS) {
       }
 
       if (Tok.is(tok::code_completion)) {
+        // TODO: If type is eligible for unwrap, suggest try?/try!
         tok::TokenKind CorrectedOpKind =
             OpKind == tok::arrow ? tok::period : tok::arrow;
         ExprResult CorrectedLHS(/*Invalid=*/true);
@@ -2028,8 +2100,53 @@ Parser::ParsePostfixExpressionSuffix(ExprResult LHS) {
       }
       break;
     }
-    case tok::plusplus:    // postfix-expression: postfix-expression '++'
-    case tok::minusminus:  // postfix-expression: postfix-expression '--'
+    case tok::question:
+    case tok::exclaim:
+    case tok::questionquestion: // postfix-expression: postfix-expression '??'
+    case tok::exclaimexclaim:   // postfix-expression: postfix-expression '!!'
+      if (getLangOpts().PostfixOperatorTry &&
+          getLangOpts().getPostfixOperatorTrySyntax() 
+            == LangOptions::PostfixOperatorTrySyntaxKind::DoublePunct) {
+
+        // If the next token is one of ';', ')', '}', ',', the '?' can't be part
+        // of a ternary expression. Assume ? is a typo for ?? and continue.
+        if (Tok.is(tok::question)) {
+          if (NextToken().isOneOf(tok::semi, tok::r_paren, tok::r_brace, tok::comma)) {
+            Diag(Tok, diag::err_invalid_postfix_operator_try_question_suggest_questionquestion)
+              << FixItHint::CreateReplacement(Tok.getLocation(), "??");
+          } else {
+            return LHS;
+          }
+        }
+
+        // Assume ! is a typo for !!.
+        else if (Tok.is(tok::exclaim)) {
+          Diag(Tok, diag::err_invalid_postfix_operator_try_exclaim_suggest_exclaimexclaim)
+            << FixItHint::CreateReplacement(Tok.getLocation(), "!!");
+        }
+      } else {
+        // When postfix try not enabled, these are not postfix-expression suffixes.
+        // Return LHS
+        return LHS;
+      }
+
+      if (!LHS.isInvalid()) {
+        // For !/?, we assume its a typo for !!/?? and pass that to ActOnPostfixUnaryOp
+        bool IsExclaim = Tok.isOneOf(tok::exclaim, tok::exclaimexclaim);
+        tok::TokenKind Kind = IsExclaim ? tok::exclaimexclaim : tok::questionquestion;
+
+        Expr *Arg = LHS.get();
+        LHS = Actions.ActOnPostfixUnaryOp(getCurScope(), Tok.getLocation(),
+                                          Kind, Arg);
+        if (LHS.isInvalid()) {
+          LHS = Actions.CreateRecoveryExpr(Arg->getBeginLoc(), 
+                                           Tok.getLocation(), Arg);
+        }
+      }
+      ConsumeToken();
+      break;
+    case tok::plusplus:         // postfix-expression: postfix-expression '++'
+    case tok::minusminus:       // postfix-expression: postfix-expression '--'
       if (!LHS.isInvalid()) {
         Expr *Arg = LHS.get();
         LHS = Actions.ActOnPostfixUnaryOp(getCurScope(), Tok.getLocation(),
